@@ -54,18 +54,18 @@ public class VGADialog extends JDialog {
 
         @Override
         protected void paintComponent(Graphics g) {
-            if (getWidth() == image.getWidth() && getHeight() == image.getHeight()) {
+            if (getWidth() == image.getWidth() && getHeight() == image.getHeight() * 2) {
                 g.drawImage(image, 0, 0, null);
             } else {
                 double sx = ((double) getWidth()) / image.getWidth();
-                double sy = ((double) getHeight()) / image.getHeight();
+                double sy = ((double) getHeight()) / (image.getHeight() * 2);
 
                 int s = (int) Math.floor(Math.min(sx, sy));
                 if (s < 1) {
                     s = 1;
                 }
                 int w = image.getWidth() * s;
-                int h = image.getHeight() * s;
+                int h = image.getHeight() * 2 * s;
 
                 int x = (getWidth() - w) / 2;
                 int y = (getHeight() - h) / 2;
