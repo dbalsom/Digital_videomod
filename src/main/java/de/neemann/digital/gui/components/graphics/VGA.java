@@ -28,7 +28,10 @@ public class VGA extends Node implements Element {
 
     private static final HashMap<VideoId, VideoMode> MODES = new HashMap<>();
 
+    // Refresh, pixClock, hDisplay, hFrontPorch, hSync, hBackPorch, vDisplay, vFrontPorch, vSync, vBackPorch , hNegative, vNegatiove
     static {
+        vm(new VideoMode(60, 14.31818, 704, 60, 80, 68, 224, 10, 16, 12, false, false));
+        vm(new VideoMode(60, 14.31818, 704, 40, 120, 48, 224, 10, 16, 12, false, false));
         vm(new VideoMode(70, 25.175, 640, 16, 96, 48, 350, 37, 2, 60, false, true));
         vm(new VideoMode(85, 31.5, 640, 32, 64, 96, 350, 32, 3, 60, false, true));
         vm(new VideoMode(70, 25.175, 640, 16, 96, 48, 400, 12, 2, 35, true, false));
@@ -389,7 +392,7 @@ public class VGA extends Node implements Element {
 
         @Override
         public String toString() {
-            return "line len=" + width
+            return "moo! line len=" + width
                     + ", hSync len=" + hSync
                     + ", hNegative=" + hNegative
                     + ", line count=" + height
