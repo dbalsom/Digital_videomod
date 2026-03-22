@@ -28,10 +28,12 @@ public class VGA extends Node implements Element {
 
     private static final HashMap<VideoId, VideoMode> MODES = new HashMap<>();
 
-    // Refresh, pixClock, hDisplay, hFrontPorch, hSync, hBackPorch, vDisplay, vFrontPorch, vSync, vBackPorch , hNegative, vNegatiove
+    // Refresh, pixClock, hDisplay, hFrontPorch, hSync, hBackPorch, vDisplay, vFrontPorch, vSync, vBackPorch, hNegative, vNegative
     static {
-        vm(new VideoMode(60, 14.31818, 704, 60, 80, 68, 224, 10, 16, 12, false, false));
-        vm(new VideoMode(60, 14.31818, 704, 40, 120, 48, 224, 10, 16, 12, false, false));
+        vm(new VideoMode(60, 14.31818, 704, 72, 64, 72, 224, 12, 3, 23, false, false));  // CGA: 640x200, sync adjusted, vsync+, hsync+
+        vm(new VideoMode(60, 14.31818, 704, 76, 56, 76, 224, 12, 3, 23, false, false));  // CGA: 640x200, sync adjusted, vsync+, hsync+
+        vm(new VideoMode(60, 14.31818, 704, 44, 120, 44, 224, 10, 16, 12, false, false)); // CGA: 640x200 graphics, raw sync 40 col, vsync+, hsync+
+        vm(new VideoMode(60, 14.31818, 704, 24, 160, 24, 224, 10, 16, 12, false, false)); // CGA: 320x200 graphics, raw sync 80 col, vsync+, hsync+
         vm(new VideoMode(70, 25.175, 640, 16, 96, 48, 350, 37, 2, 60, false, true));
         vm(new VideoMode(85, 31.5, 640, 32, 64, 96, 350, 32, 3, 60, false, true));
         vm(new VideoMode(70, 25.175, 640, 16, 96, 48, 400, 12, 2, 35, true, false));
@@ -134,6 +136,7 @@ public class VGA extends Node implements Element {
     private SyncDetector vSyncDetection = new SyncDetector();
     private VGADialog graphicDialog;
     private String label;
+    private int badFrameCount;
 
     /**
      * Creates a new instance
@@ -168,31 +171,49 @@ public class VGA extends Node implements Element {
             }
 
             if (vSyncDetection.add(vSync.getBool())) {
+                // Detect mode at vsync.
+                detectMode();
                 setLineCount(yPos);
                 yPos = 0;
             }
-
-            if (lineCountStable > 2 && lineLenStable > 100) {
-                setPixel(xPos, yPos,
-                        new Color(
-                                col(r.getValue()),
-                                col(g.getValue()),
-                                col(b.getValue())));
-            }
+            
+            // CGA sim: Replace video stability check.  Don't need to wait for anything to "settle"
+            
+            setPixel(xPos, yPos,
+                new Color(
+                        col(r.getValue()),
+                        col(g.getValue()),
+                        col(b.getValue())));
         }
         lastClock = actClock;
     }
 
-    private void setPixel(int xPos, int yPos, Color color) {
+    private void detectMode() {
         if (mode == null) {
             VideoId id = new VideoId(
                     lineLen, hSyncDetection.syncPulse(), hSyncDetection.isNegPolarity(),
                     lineCount, (vSyncDetection.syncPulse() + lineLen / 2) / lineLen, vSyncDetection.isNegPolarity());
 
+            
             mode = MODES.get(id);
-            if (mode == null)
-                throw new RuntimeException(Lang.get("err_vgaModeNotDetected_N", id));
-            image = mode.createImage();
+            if (mode == null) {
+                // CGA sim: don't give up immediately, only bail after a few bad frames
+                badFrameCount++;
+                if (badFrameCount > 5)
+                    throw new RuntimeException(Lang.get("err_vgaModeNotDetected_N", id));
+                else 
+                    return;
+            }
+            else {
+                image = mode.createImage();
+                badFrameCount = 0;
+            }
+        }
+    }
+    
+    private void setPixel(int xPos, int yPos, Color color) {
+        if (mode == null) {
+            return;
         }
         mode.set(image, xPos, yPos, color);
         updateGraphic();
